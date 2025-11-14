@@ -1,0 +1,49 @@
+name: User
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'user/**/*.js'  # Only trigger on changes to JavaScript files in user folder
+      - 'user/package.json'  # Include package.json changes
+      - 'user/Dockerfile'  # Include Dockerfile changes
+      - '.github/workflows/user.yaml'  # Include workflow file changes
+
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'user/**/*.js'  # Only trigger on changes to JavaScript files in user folder
+      - 'user/package.json'  # Include package.json changes
+      - 'user/Dockerfile'  # Include Dockerfile changes
+      - '.github/workflows/user.yaml'  # Include workflow file changes
+
+jobs:
+  user:
+    name: Build and deploy user microservice
+    runs-on: ubuntu-latest  # Use a self-hosted runner
+
+    steps:
+      - name: Checkout code 
+        uses: actions/checkout@v2
+        with:
+          fetch-depth: 0
+
+      - name: NPM install
+        run: |
+          cd user
+          npm install 
+
+      - name: Build Docker image
+        run: |
+          cd user
+          docker build -t user .  # Build image tagged as 'user' from user directory
+
+      - name: Docker Login (use secrets)
+        run: docker login -u ${{ secrets.DOCKERHUB_USERNAME }} -p ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Docker Push
+        run: |
+          docker tag user ${{ secrets.DOCKERHUB_USERNAME }}/user:latest
+          docker push ${{ secrets.DOCKERHUB_USERNAME }}/user:latest
